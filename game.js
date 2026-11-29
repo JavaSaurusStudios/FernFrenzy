@@ -434,7 +434,11 @@ function jungleFloor() {
 
 function drawHazard({ x, kind, width: w }) {
   if (kind === "fire") {
-    oval(x + w * .5, ground, 40, 7, "#d6925636");
+    const moving = !reducedMotion.matches;
+    const phase = moving ? elapsed * 10 + x * .012 : 0;
+    const flicker = Math.sin(phase);
+    const curl = Math.sin(phase * 1.7 + .8);
+    oval(x + w * .5, ground, 40 + flicker * 4, 7, "#d6925636");
     ctx.save();
     ctx.translate(x, ground);
     ctx.lineWidth = 2.6;
@@ -442,14 +446,28 @@ function drawHazard({ x, kind, width: w }) {
     ctx.strokeStyle = "#443044";
     shape("M 2 -9 Q 9 -16 15 -14 Q 28 -20 36 -12 Q 48 -16 56 -6 Q 58 0 41 1 H 14 Q 3 1 2 -9 Z", "#77545c");
     shape("M 9 -8 L 22 -15 L 48 -8 L 38 -3 Z", "#9f6d55", false);
-    const sway = reducedMotion.matches ? 0 : Math.sin(elapsed * 11 + x * .018);
     ctx.translate(29, -6);
-    ctx.transform(1, 0, sway * .07, 1, 0, 0);
-    shape("M -23 -15 C -25 -24 -18 -27 -17 -35 Q -9 -30 -10 -24 C 1 -29 -5 -41 4 -55 C 5 -43 16 -37 13 -27 Q 18 -28 22 -34 C 29 -21 27 -9 17 -4 C 6 1 -14 0 -21 -7 Z", "#cd655e");
-    shape("M -18 -13 Q -21 -20 -16 -27 Q -9 -19 -5 -26 Q 3 -29 5 -41 C 10 -33 8 -27 15 -22 L 21 -25 Q 25 -14 16 -7 Q 2 2 -14 -6 Z", "#f2a15e", false);
-    shape("M -10 -11 Q -11 -16 -6 -21 Q -1 -14 3 -23 L 7 -29 Q 15 -20 14 -13 Q 12 -6 1 -6 Q -7 -6 -10 -11 Z", "#ffe6a2", false);
-    oval(-13 + sway * 4, -42 - sway * 3, 2, 2.5, "#eeb97c");
-    oval(16 - sway * 3, -49 + sway * 4, 1.6, 2, "#ffd58c");
+    shape(`M -23 -15 C -25 -24 -18 -27 ${-17 + curl * 4} ${-35 - curl * 6}
+      Q -9 -30 -10 -24 C 1 -29 -5 -41 ${4 + flicker * 7} ${-51 - flicker * 6}
+      C 5 -43 16 -37 13 -27 Q 18 -28 ${22 + flicker * 3} ${-33 + flicker * 5}
+      C 29 -21 27 -9 17 -4 C 6 1 -14 0 -21 -7 Z`, "#cd655e");
+    shape(`M -18 -13 Q -21 -20 ${-16 + flicker * 3} ${-27 + curl * 5}
+      Q -9 -19 -5 -26 Q 3 -29 ${5 - curl * 5} ${-39 - curl * 6}
+      C 10 -33 8 -27 15 -22 L 21 -25 Q 25 -14 16 -7 Q 2 2 -14 -6 Z`, "#f2a15e", false);
+    shape(`M -10 -11 Q -11 -16 -6 -21 Q -1 -14 3 -23 L ${7 + curl * 4} ${-27 + flicker * 4}
+      Q 15 -20 14 -13 Q 12 -6 1 -6 Q -7 -6 -10 -11 Z`, "#ffe6a2", false);
+    if (moving) {
+      for (let i = 0; i < 5; i++) {
+        const age = (elapsed * (.58 + i * .055) + i * .213) % 1;
+        const drift = Math.sin(phase * .4 + i * 2) * age * 10;
+        const radius = (i % 2 ? 1.7 : 2.5) * (1 - age * .62);
+        ctx.globalAlpha = Math.min(age * 8, (1 - age) * 1.8);
+        oval((i - 2) * 7 + drift, -23 - age * 60, radius, radius * 1.3, i % 2 ? "#eeb97c" : "#ffe0a1");
+      }
+    } else {
+      oval(-11, -43, 2, 2.5, "#eeb97c");
+      oval(15, -50, 1.6, 2, "#ffd58c");
+    }
     ctx.restore();
     return;
   }
