@@ -1,5 +1,8 @@
 const byId = (id) => document.getElementById(id);
 const canvas = byId("field");
+const autoplay = canvas.hasAttribute("data-autoplay");
+const gameSound = autoplay ? { unlock() {}, play() {} } : runnerSound;
+const rankedMode = autoplay ? null : twitchRanking;
 const ctx = canvas.getContext("2d");
 const overlay = byId("overlay");
 const status = byId("status");
@@ -21,22 +24,22 @@ const jumpSpeed = 425;
 const doubleJumpSpeed = 515;
 const sprites = new Image();
 const fernArt = new Image();
-const raptorArt = new Image();
 const somersaultFrameTime = 0.05;
 const somersaultFrames = 10;
 const hazards = {
   log: { width: 68, height: 35, pace: 0, result: "Tripped over a fallen log." },
   beetle: { width: 55, height: 43, pace: 35, cue: "beetle", result: "A beetle blocked your path." },
-  raptor: { width: 77, height: 101, pace: 48, cue: "raptor", result: "A velociraptor caught up." },
+  bigBoulder: { width: 94, height: 101, pace: 65, cue: "boulder", result: "A giant boulder caught up." },
   boulder: { width: 55, height: 55, pace: 65, cue: "boulder", result: "A rolling boulder caught up." },
   vine: { width: 48, height: ground, clearance: 77, pace: 0, cue: "brush", result: "Jumped into a hanging vine." },
   thorns: { width: 53, height: 62, pace: 0, cue: "brush", result: "Ran into a thorn patch." },
   arrow: { width: 65, height: 47, clearance: 27, pace: 240, cue: "arrow", result: "Caught by a jungle trap arrow." },
+  highArrow: { width: 65, height: 105, clearance: 85, pace: 240, cue: "arrow", result: "Jumped into a high trap arrow." },
   fire: { width: 58, height: 56, pace: 0, cue: "fire", result: "Ran into a fire." },
 };
 const earlyHazards = ["log", "beetle", "boulder"];
-const jungleHazards = [...earlyHazards, "raptor", "vine"];
-const trapHazards = [...jungleHazards, "thorns", "fire", "arrow", "arrow"];
+const jungleHazards = [...earlyHazards, "bigBoulder", "vine"];
+const trapHazards = [...jungleHazards, "thorns", "fire", "arrow", "highArrow"];
 const arrowWarningDistance = 430;
 const multiplierDuration = 8;
 const pickupColors = { fern: "#a6e27d", shield: "#91efdc", double: "#ffe291" };
@@ -48,7 +51,7 @@ const palettes = {
 let width = 960;
 let best = 0;
 try {
-  best = Number(localStorage.getItem("javasaurus-run-best")) || 0;
+  if (!autoplay) best = Number(localStorage.getItem("javasaurus-run-best")) || 0;
 } catch {
   // The game can still run when storage is disabled.
 }
@@ -72,6 +75,7 @@ let impact = 0;
 let milestone = 0;
 const deathDuration = 0.62;
 let death = null;
+let restartDelay = 0;
 let pickups = [];
 let trails = 0;
 let nextPower = 8;
@@ -111,7 +115,7 @@ function collectPickups(step, feet) {
       fernCount.textContent = ferns;
       bonusPoints += doubleTime > 0 ? 20 : 10;
     }
-    runnerSound.play(item.kind === "fern" ? "fern" : "power");
+    gameSound.play(item.kind === "fern" ? "fern" : "power");
     burst("spark", item.x, item.y, item.kind === "fern" ? 5 : 14, 160, 84);
     return false;
   });
@@ -149,7 +153,7 @@ function updateEffects(dt) {
 }
 
 function begin() {
-  runnerSound.unlock();
+  gameSound.unlock();
   state = "running";
   elapsed = 0;
   distance = 0;
@@ -180,18 +184,18 @@ function begin() {
   velocity = 0;
   scoreLabel.textContent = "0";
   overlay.hidden = true;
-  canvas.focus({ preventScroll: true });
+  if (!autoplay) canvas.focus({ preventScroll: true });
 }
 
 function jump() {
-  if (twitchRanking && !twitchRanking.ready()) return;
+  if (rankedMode && !rankedMode.ready()) return;
   if (state === "dying") return;
   if (state !== "running") begin();
   if (jumps === 2) return;
   jumps++;
   airborneTime = 0;
   velocity = jumps === 1 ? jumpSpeed : doubleJumpSpeed;
-  runnerSound.play(jumps === 1 ? "jump" : "somersault");
+  gameSound.play(jumps === 1 ? "jump" : "somersault");
   nextTrail = elapsed + 0.05;
   if (jumps === 1) burst("dust", playerX - 15, ground - 4, 6, 180, 44);
   else burst("spark", playerX - 20, ground - elevation - 16, 6, 140, 58);
@@ -199,7 +203,7 @@ function jump() {
 
 function endRun(kind) {
   state = "over";
-  status.textContent = "Game over";
+  status.textContent = autoplay ? "Next run soon" : "Game over";
   runCause.textContent = hazards[kind].result;
   runScore.textContent = score;
   runBest.textContent = best;
@@ -207,14 +211,18 @@ function endRun(kind) {
   results.hidden = false;
   powerStatus.hidden = true;
   overlay.classList.add("is-over");
-  start.textContent = "Run again";
   overlay.hidden = false;
+  if (autoplay) {
+    restartDelay = 2.4;
+    return;
+  }
+  start.textContent = "Run again";
   start.focus({ preventScroll: true });
-  if (twitchRanking) void twitchRanking.postScore(score);
+  if (rankedMode) void rankedMode.postScore(score);
 }
 
 function crash(kind, feet) {
-  runnerSound.play("crash");
+  gameSound.play("crash");
   if (reducedMotion.matches) {
     endRun(kind);
     return;
@@ -234,6 +242,11 @@ function spawnWave(speed) {
   const lead = (edge - playerX) / speed;
   const x = edge + hazard.pace * lead;
   obstacles.push({ x, kind, ...hazard });
+  if (kind === "bigBoulder") {
+    for (let i = 0; i < 3; i++) {
+      pickups.push({ x: edge - 8 + i * 38, y: ground - 150 - i % 2 * 9, kind: "fern" });
+    }
+  }
 
   // Two low obstacles fit inside one well-timed jump at higher speeds.
   const pairGap = elapsed >= 38 && (kind === "log" || kind === "boulder") && Math.random() < .43 ? .20 : 0;
@@ -252,14 +265,38 @@ function spawnWave(speed) {
 
   const interval = Math.max(.88, 1.65 - elapsed * .013);
   // Allow time to finish the high arc before a following low-clearance hazard.
-  const recovery = kind === "raptor" ? 1.56 : kind === "vine" ? 1.16 : interval;
+  const recovery = kind === "bigBoulder" ? 1.56 : (kind === "vine" || kind === "highArrow") ? 1.16 : interval;
   nextObstacle = elapsed + Math.max(interval, recovery) + pairGap + Math.random() * .32;
+}
+
+function autoplayJump(speed) {
+  let next = null;
+  let arrival = Infinity;
+  for (const obstacle of obstacles) {
+    if (obstacle.x + obstacle.width - 4 <= playerX - 21) continue;
+    const seconds = (obstacle.x - playerX - 21) / (speed + obstacle.pace);
+    if (seconds < arrival) {
+      next = obstacle;
+      arrival = seconds;
+    }
+  }
+  if (!next || next.clearance > 57) return;
+
+  if (!jumps) {
+    const takeoff = next.kind === "bigBoulder" ? .44 : .25;
+    if (arrival <= takeoff) jump();
+  } else if (jumps === 1) {
+    if (next.kind === "bigBoulder" && arrival <= .25) jump();
+    else if (velocity < 0 && arrival >= .08 && arrival <= .18 &&
+      elevation + velocity * arrival - gravity * arrival * arrival / 2 < next.height + 5) jump();
+  }
 }
 
 function update(dt) {
   elapsed += dt;
   landingTime = Math.max(0, landingTime - dt);
   const speed = Math.min(790, 300 + elapsed * 8);
+  if (autoplay) autoplayJump(speed);
   const step = speed * dt;
   distance += step;
   scoredDistance += step + speed * Math.min(dt, doubleTime);
@@ -269,7 +306,7 @@ function update(dt) {
     elevation += velocity * dt - gravity * dt * dt / 2;
     velocity -= gravity * dt;
     if (elevation <= 0 && velocity < 0) {
-      runnerSound.play("land");
+      gameSound.play("land");
       burst("dust", playerX - 12, ground - 6, jumps === 2 ? 20 : 14, 290, 108);
       nextTrail = elapsed + 0.12;
       landingTime = 0.13;
@@ -290,18 +327,18 @@ function update(dt) {
   let crashKind = null;
   for (const obstacle of obstacles) {
     obstacle.x -= (speed + obstacle.pace) * dt;
-    const cueX = obstacle.kind === "arrow" ? width + arrowWarningDistance :
+    const cueX = obstacle.cue === "arrow" ? width + arrowWarningDistance :
       Math.min(width, playerX + (speed + obstacle.pace) * .7);
     if (obstacle.cue && !obstacle.announced && obstacle.x <= cueX) {
       obstacle.announced = true;
-      runnerSound.play(obstacle.cue);
+      gameSound.play(obstacle.cue);
     }
     if (obstacle.x + obstacle.width - 4 > playerX - 21 &&
         obstacle.x + 4 < playerX + 25 &&
         feet > ground - obstacle.height + 5 &&
         feet - 57 < ground - (obstacle.clearance ?? 0)) {
       if (shield) {
-        runnerSound.play("shield");
+        gameSound.play("shield");
         shield = false;
         obstacle.x = -obstacle.width;
         impact = reducedMotion.matches ? 0 : 0.10;
@@ -326,7 +363,7 @@ function update(dt) {
     best = score;
     bestLabel.textContent = best;
     try {
-      localStorage.setItem("javasaurus-run-best", best);
+      if (!autoplay) localStorage.setItem("javasaurus-run-best", best);
     } catch {
       // Keep the session best in memory.
     }
@@ -432,7 +469,7 @@ function jungleFloor() {
   ctx.restore();
 }
 
-function drawHazard({ x, kind, width: w }) {
+function drawHazard({ x, kind, width: w, height, clearance, cue }) {
   if (kind === "fire") {
     const moving = !reducedMotion.matches;
     const phase = moving ? elapsed * 10 + x * .012 : 0;
@@ -471,9 +508,9 @@ function drawHazard({ x, kind, width: w }) {
     ctx.restore();
     return;
   }
-  if (kind === "arrow") {
+  if (cue === "arrow") {
     ctx.save();
-    ctx.translate(x, ground - 37);
+    ctx.translate(x, ground - (height + clearance) / 2);
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#37243a";
@@ -524,8 +561,9 @@ function drawHazard({ x, kind, width: w }) {
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#322539";
 
-  if (kind === "boulder") {
-    ctx.translate(w / 2, -w / 2);
+  if (kind === "boulder" || kind === "bigBoulder") {
+    ctx.translate(w / 2, -height / 2);
+    ctx.scale(w / 55, height / 55);
     if (!reducedMotion.matches) ctx.rotate(x / (w / 2));
     shape("M -26 -3 Q -24 -24 -6 -26 Q 12 -31 23 -14 Q 32 -1 23 14 Q 14 30 -7 26 Q -28 24 -26 -3 Z", "#83718b");
     shape("M -23 -6 Q -20 -23 -5 -24 Q 9 -27 17 -18 Q 8 -12 -2 -14 Q -14 -10 -22 1 Z", "#b5a0b0", false);
@@ -572,10 +610,6 @@ function drawHazard({ x, kind, width: w }) {
     return;
   }
 
-  if (raptorArt.complete && raptorArt.naturalWidth) {
-    const frame = reducedMotion.matches ? 1 : Math.floor(elapsed * 11) % 4;
-    ctx.drawImage(raptorArt, frame * 320, 0, 320, 174, -5, -105, 191, 107);
-  }
   ctx.restore();
 }
 
@@ -652,9 +686,10 @@ function draw() {
   jungleFloor();
   for (const item of pickups) drawPickup(item);
   for (const obstacle of obstacles) drawHazard(obstacle);
-  if (obstacles.some((item) => item.kind === "arrow" && item.x > width - 8 && item.x < width + arrowWarningDistance)) {
+  for (const arrow of obstacles) {
+    if (arrow.cue !== "arrow" || arrow.x <= width - 8 || arrow.x >= width + arrowWarningDistance) continue;
     const x = width - 22;
-    const y = ground - 37;
+    const y = ground - (arrow.height + arrow.clearance) / 2;
     oval(x, y, 14, 14, "#3a263f");
     polygon([[x - 7, y], [x + 3, y - 6], [x + 3, y - 2], [x + 8, y - 2],
       [x + 8, y + 2], [x + 3, y + 2], [x + 3, y + 6]], "#ffe49d");
@@ -735,34 +770,40 @@ sprites.addEventListener("load", draw);
 sprites.src = "assets/javasaurus.webp";
 fernArt.addEventListener("load", draw);
 fernArt.src = "assets/jungle-fern.webp";
-raptorArt.addEventListener("load", draw);
-raptorArt.src = "assets/velociraptor.webp";
 
-start.addEventListener("click", () => {
-  if (twitchRanking && !twitchRanking.ready()) {
-    void twitchRanking.signIn();
-    return;
-  }
+if (autoplay) {
   begin();
-});
-canvas.addEventListener("pointerdown", (event) => {
-  if (state === "running" && event.isPrimary && event.button === 0) jump();
-});
-window.addEventListener("keydown", (event) => {
-  if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.target instanceof HTMLButtonElement) {
-    if (event.repeat) event.preventDefault();
-    return;
-  }
-  event.preventDefault();
-  if (!event.repeat) jump();
-});
+} else {
+  start.addEventListener("click", () => {
+    if (rankedMode && !rankedMode.ready()) {
+      void rankedMode.signIn();
+      return;
+    }
+    begin();
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    if (state === "running" && event.isPrimary && event.button === 0) jump();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target instanceof HTMLButtonElement) {
+      if (event.repeat) event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat) jump();
+  });
+}
 
 let lastTime = null;
 function tick(now) {
-  if (!document.hidden && (state === "running" || state === "dying" || particles.length || impact || milestone)) {
+  if (!document.hidden && (autoplay || state === "running" || state === "dying" || particles.length || impact || milestone)) {
     const dt = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, 0.04);
     updateEffects(dt);
+    if (autoplay && state === "over") {
+      restartDelay -= dt;
+      if (restartDelay <= 0) begin();
+    }
     if (state === "running") update(dt);
     draw();
   }
