@@ -10,20 +10,13 @@ body {
   margin: 0;
   display: grid;
   place-items: center;
-  padding: clamp(12px, 4vw, 48px);
+  padding: clamp(8px, 1.6vw, 24px);
   background: radial-gradient(ellipse at 50% 10%, #302941, #171122 67%);
 }
-main { width: min(100%, 960px); }
-header, .scores, .controls { display: flex; align-items: center; gap: 12px; }
-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
-h1 {
-  font-size: clamp(1.65rem, 5vw, 3.2rem);
-  margin: 0;
-  font-weight: 900;
-  letter-spacing: -.06em;
-  text-shadow: 0 2px #513c68;
-}
-h1 span { color: #d5b1ed; }
+main { width: min(100%, 1600px); }
+header, .scores, .audio-controls { display: flex; align-items: center; }
+header { justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.audio-controls { gap: 4px; }
 .scores { gap: 18px; color: #e6c7f5; font: 700 .9rem ui-monospace, monospace; text-transform: uppercase; }
 .scores strong { display: block; color: #fff1a3; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .stage {
@@ -33,7 +26,13 @@ h1 span { color: #d5b1ed; }
   border-radius: 12px;
   box-shadow: 0 22px 65px #090611a8;
 }
-canvas { display: block; width: 100%; height: clamp(220px, 46vw, 440px); }
+canvas {
+  display: block;
+  width: 100%;
+  height: clamp(268px, min(77vw, calc(100svh - 85px)), 760px);
+  touch-action: manipulation;
+}
+canvas:focus { outline: none; }
 #power-status {
   position: absolute;
   inset: 10px 10px auto auto;
@@ -75,9 +74,25 @@ button:hover { background: #523461; }
 button:focus-visible { outline: 3px solid #ffe5a4; outline-offset: 3px; }
 #start { background: #d7b8eb; color: #261b30; border-color: #d7b8eb; box-shadow: 0 3px #896c9d; }
 #start:hover { background: #eed3fb; }
-.controls { margin-top: 15px; }
-kbd { margin-left: 5px; font-size: .85em; color: #e7c9f0; }
-p { margin: 10px 0 0; color: #dfcce8; }
+button.audio-toggle {
+  position: relative;
+  width: 34px;
+  min-height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: 15px/1 system-ui, "Segoe UI Symbol", sans-serif;
+}
+button.audio-toggle[hidden] { display: none; }
+button.audio-toggle[aria-pressed="true"] { color: #d2bdd7; background: #251c32; }
+button.audio-toggle[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 2px;
+  background: #f2b5cd;
+  transform: rotate(-43deg);
+}
 .run-panel { text-align: center; }
 .run-mascot { display: none; }
 .overlay.is-over {
@@ -126,21 +141,4 @@ p { margin: 10px 0 0; color: #dfcce8; }
 @media (prefers-reduced-motion: reduce) {
   .is-over .run-panel { animation: none; }
 }
-#leaderboard {
-  box-sizing: border-box;
-  width: min(92vw, 420px);
-  max-height: 85vh;
-  padding: 20px;
-  color: inherit;
-  background: #282035;
-  border: 1px solid #9c789f;
-  border-radius: 14px;
-}
-#leaderboard::backdrop { background: #120d20b8; }
-#leaderboard-scores { padding-left: 2em; }
-#leaderboard-scores li { padding: 4px; overflow-wrap: anywhere; }
-#leaderboard-scores strong { float: right; margin-left: 12px; color: #ffe6aa; }
-#submit-score:not([hidden]) { display: grid; gap: 6px; margin: 12px 0; }
-#runner-name { min-height: 40px; font: inherit; padding: 6px; }
 #twitch-status { max-width: 36ch; margin: 8px auto; font-size: .875rem; }
-.stage:has(#twitch-status:not([hidden])) canvas { min-height: 268px; }

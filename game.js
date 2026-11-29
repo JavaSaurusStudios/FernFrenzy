@@ -11,7 +11,6 @@ const runCause = byId("run-cause");
 const runScore = byId("run-score");
 const runBest = byId("run-best");
 const runBestLabel = byId("run-best-label");
-const leaderboardDialog = byId("leaderboard");
 const fernCount = byId("fern-count");
 const powerStatus = byId("power-status");
 
@@ -79,7 +78,7 @@ let doubleTime = 0;
 function updatePowerStatus() {
   const labels = [];
   if (shield) labels.push("Shield ready");
-  if (doubleTime > 0) labels.push(`2× score · ${Math.ceil(doubleTime)}s`);
+  if (doubleTime > 0) labels.push(`2Ã— score Â· ${Math.ceil(doubleTime)}s`);
   const text = labels.join("  /  ");
   if (powerStatus.textContent !== text) powerStatus.textContent = text;
   powerStatus.hidden = !text;
@@ -172,7 +171,7 @@ function begin() {
   velocity = 0;
   scoreLabel.textContent = "0";
   overlay.hidden = true;
-  byId("jump").focus({ preventScroll: true });
+  canvas.focus({ preventScroll: true });
 }
 
 function jump() {
@@ -521,7 +520,7 @@ function drawPickup(item) {
     ctx.fillStyle = color;
     ctx.font = "bold 14px system-ui";
     ctx.textAlign = "center";
-    if (item.kind === "double") ctx.fillText("2×", 0, 5);
+    if (item.kind === "double") ctx.fillText("2Ã—", 0, 5);
     else shape("M 0 -9 Q 5 -7 8 -7 L 7 2 Q 6 7 0 10 Q -6 7 -7 2 L -8 -7 Q -3 -7 0 -9 Z", color, false);
   } else {
     ctx.lineWidth = 2;
@@ -640,11 +639,12 @@ start.addEventListener("click", () => {
   }
   begin();
 });
-byId("jump").addEventListener("click", jump);
+canvas.addEventListener("pointerdown", (event) => {
+  if (state === "running" && event.isPrimary && event.button === 0) jump();
+});
 window.addEventListener("keydown", (event) => {
-  if (leaderboardDialog.open) return;
   if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.target === start || event.target.id === "mute-sound" || event.target.id === "open-leaderboard") {
+  if (event.target instanceof HTMLButtonElement) {
     if (event.repeat) event.preventDefault();
     return;
   }

@@ -1,12 +1,17 @@
 const runnerSound = (() => {
-  const button = document.getElementById("mute-sound");
+  const musicButton = document.getElementById("mute-music");
+  const effectsButton = document.getElementById("mute-effects");
   const music = document.getElementById("background-music");
-  let muted = false;
-  try {
-    muted = localStorage.getItem("javasaurus-muted") === "true";
-  } catch {
-    // The toggle still works without storage.
+  function savedMute(channel) {
+    try {
+      const value = localStorage.getItem("javasaurus-muted-" + channel);
+      return (value ?? localStorage.getItem("javasaurus-muted")) === "true";
+    } catch {
+      return false;
+    }
   }
+  let musicMuted = savedMute("music");
+  let effectsMuted = savedMute("effects");
 
   let audio;
   let output;
@@ -24,13 +29,20 @@ const runnerSound = (() => {
     crash: { tones: [[370, 80, 0, .31, .14], [170, 45, .05, .38, .11]], noise: [0, .34, .19, 720] },
   };
 
-  function renderToggle() {
+  function renderToggle(button, muted) {
     button.setAttribute("aria-pressed", String(muted));
-    button.textContent = muted ? "Sound muted" : "Mute sound";
+  }
+
+  function saveMute(channel, value) {
+    try {
+      localStorage.setItem("javasaurus-muted-" + channel, String(value));
+    } catch {
+      // The controls still work without storage.
+    }
   }
 
   function syncMusic() {
-    if (!musicStarted || muted || document.hidden) {
+    if (!musicStarted || musicMuted || document.hidden) {
       music.pause();
       return;
     }
@@ -38,7 +50,7 @@ const runnerSound = (() => {
   }
 
   function unlockEffects() {
-    if (!Audio || muted) return;
+    if (!Audio || effectsMuted) return;
     try {
       if (!audio) {
         audio = new Audio();
@@ -71,7 +83,7 @@ const runnerSound = (() => {
   }
 
   function play(name) {
-    if (muted || !output || !dust || audio.state === "closed") return;
+    if (effectsMuted || !output || !dust || audio.state === "closed") return;
     const effect = effects[name];
     const now = audio.currentTime;
     for (const [start, end, delay, duration, volume] of effect.tones) {
@@ -98,19 +110,22 @@ const runnerSound = (() => {
     }
   }
 
-  renderToggle();
+  renderToggle(musicButton, musicMuted);
+  renderToggle(effectsButton, effectsMuted);
+  effectsButton.hidden = !Audio;
   document.addEventListener("visibilitychange", syncMusic);
-  button.addEventListener("click", () => {
-    muted = !muted;
-    try {
-      localStorage.setItem("javasaurus-muted", String(muted));
-    } catch {
-      // The toggle still works without storage.
-    }
-    renderToggle();
+  musicButton.addEventListener("click", () => {
+    musicMuted = !musicMuted;
+    saveMute("music", musicMuted);
+    renderToggle(musicButton, musicMuted);
     syncMusic();
-    if (!muted) unlockEffects();
-    if (output) output.gain.setTargetAtTime(muted ? 0 : effectsVolume, audio.currentTime, .012);
+  });
+  effectsButton.addEventListener("click", () => {
+    effectsMuted = !effectsMuted;
+    saveMute("effects", effectsMuted);
+    renderToggle(effectsButton, effectsMuted);
+    if (!effectsMuted) unlockEffects();
+    if (output) output.gain.setTargetAtTime(effectsMuted ? 0 : effectsVolume, audio.currentTime, .012);
   });
 
   return { unlock, play };

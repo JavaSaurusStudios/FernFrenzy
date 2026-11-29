@@ -4,11 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171122">
-  <title>JavaSaurus Run</title>
+  <title>Fern Frenzy</title>
   <link rel="stylesheet" href="style.css">
   <script src="leaderboard-config.js" defer></script>
   <script src="leaderboard-client.js" defer></script>
-  <script src="leaderboard.js" defer></script>
   <script src="sound.js" defer></script>
   <script src="twitch.js" defer></script>
   <script src="game.js" defer></script>
@@ -17,15 +16,18 @@
   <main>
     <audio id="background-music" src="assets/jungle-quest.mp3" preload="none" loop></audio>
     <header>
-      <h1>JavaSaurus <span>Run</span></h1>
       <div class="scores">
         <div>Ferns <strong id="fern-count">0</strong></div>
         <div>Score <strong id="score">0</strong></div>
         <div>Best <strong id="best">0</strong></div>
       </div>
+      <div class="audio-controls" aria-label="Audio controls" role="group">
+        <button id="mute-music" class="audio-toggle" type="button" aria-label="Mute music" title="Mute music" aria-pressed="false"><span aria-hidden="true">♫</span></button>
+        <button id="mute-effects" class="audio-toggle" type="button" aria-label="Mute sound effects" title="Mute sound effects" aria-pressed="false"><span aria-hidden="true">🔊</span></button>
+      </div>
     </header>
     <section class="stage" aria-label="Game field">
-      <canvas id="field" width="960" height="440"></canvas>
+      <canvas id="field" width="960" height="440" tabindex="-1"></canvas>
       <div id="power-status" hidden></div>
       <div class="overlay" id="overlay">
         <div class="run-panel">
@@ -41,28 +43,10 @@
           </div>
           <div class="run-actions">
             <button id="start">Start run</button>
-            <button id="open-leaderboard" hidden>Online Top 10</button>
           </div>
         </div>
       </div>
     </section>
-    <div class="controls">
-      <button id="jump">Jump <kbd>Space</kbd></button>
-      <button id="mute-sound" type="button" aria-label="Mute sound" aria-pressed="false">Mute sound</button>
-    </div>
-    <p>Jump over logs, beetles, and boulders. Jump again in midair to somersault over raptors. Stay low under hanging vines.</p>
-    <p>Eat green ferns for 10 points each. Teal shields block one hit, and gold 2× pickups double your score gain for 8 seconds.</p>
-    <dialog id="leaderboard" aria-labelledby="leaderboard-heading">
-      <h2 id="leaderboard-heading">Online Top 10</h2>
-      <p id="leaderboard-status" role="status"></p>
-      <ol id="leaderboard-scores"></ol>
-      <form id="submit-score" hidden>
-        <label for="runner-name">Leaderboard name</label>
-        <input id="runner-name" required maxlength="24" autocomplete="nickname">
-        <button type="submit">Post score</button>
-      </form>
-      <form method="dialog"><button>Close</button></form>
-    </dialog>
   </main>
 </body>
 </html>

@@ -132,7 +132,9 @@ const twitchRanking = (() => {
       } finally {
         saving = false;
         start.disabled = false;
-        if (!document.getElementById("leaderboard").open) start.focus({ preventScroll: true });
+        if (!(document.activeElement instanceof HTMLButtonElement) || document.activeElement === start) {
+          start.focus({ preventScroll: true });
+        }
       }
     },
   };
