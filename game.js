@@ -78,7 +78,7 @@ let doubleTime = 0;
 function updatePowerStatus() {
   const labels = [];
   if (shield) labels.push("Shield ready");
-  if (doubleTime > 0) labels.push(`2Ã— score Â· ${Math.ceil(doubleTime)}s`);
+  if (doubleTime > 0) labels.push(`2\u00d7 score \u00b7 ${Math.ceil(doubleTime)}s`);
   const text = labels.join("  /  ");
   if (powerStatus.textContent !== text) powerStatus.textContent = text;
   powerStatus.hidden = !text;
@@ -520,7 +520,7 @@ function drawPickup(item) {
     ctx.fillStyle = color;
     ctx.font = "bold 14px system-ui";
     ctx.textAlign = "center";
-    if (item.kind === "double") ctx.fillText("2Ã—", 0, 5);
+    if (item.kind === "double") ctx.fillText("2\u00d7", 0, 5);
     else shape("M 0 -9 Q 5 -7 8 -7 L 7 2 Q 6 7 0 10 Q -6 7 -7 2 L -8 -7 Q -3 -7 0 -9 Z", color, false);
   } else {
     ctx.lineWidth = 2;
