@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JavaSaurus Run · Leaderboard Overlay</title>
+  <link rel="stylesheet" href="leaderboard-overlay.css">
+  <script src="leaderboard-config.js" defer></script>
+  <script src="leaderboard-client.js" defer></script>
+  <script src="leaderboard-overlay.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="mascot" aria-hidden="true"></div>
+      <div><p>JavaSaurus Run</p><h1>Top 10 Runners</h1></div>
+    </header>
+    <p id="board-status" role="status">Loading leaderboard…</p>
+    <ol id="board-ranks" aria-label="Leaderboard"></ol>
+  </main>
+</body>
+</html>

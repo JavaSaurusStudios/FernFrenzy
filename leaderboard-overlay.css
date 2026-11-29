@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  color: #fff3e1;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding: clamp(12px, 3vmin, 36px);
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  background: transparent url("assets/leaderboard-ferns.webp") center / 100% 100% no-repeat;
+}
+main { width: min(100%, 680px); }
+header, #board-status, li {
+  background: url("assets/leaderboard-rock.svg") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 4px #0b091899);
+}
+header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 2vmin, 24px);
+  padding: clamp(8px, 1.7vmin, 20px) 16px;
+}
+header p {
+  margin: 0;
+  color: #a8e6ce;
+  font-size: clamp(.75rem, 1.8vmin, 1.2rem);
+  font-weight: 700;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.6vmin, 3.2rem);
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+.mascot {
+  width: clamp(44px, 10vmin, 106px);
+  aspect-ratio: 4 / 3;
+  flex: none;
+  background: url("assets/javasaurus.webp") 50% 0 / 500% 300%;
+}
+#board-status {
+  margin: 8px 0 0;
+  padding: 12px 22px;
+  text-align: center;
+  color: #ebd9ff;
+}
+#board-status:empty { display: none; }
+ol { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: clamp(2px, .5vmin, 6px); }
+li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(7px, 1.5vmin, 18px);
+  padding: clamp(3px, 1.1vmin, 11px) clamp(11px, 3.1vmin, 34px);
+  font-size: clamp(.875rem, 2.55vmin, 1.75rem);
+  line-height: 1.15;
+  font-weight: 700;
+}
+li:first-child { color: #ffe0a3; }
+.rank { color: #a8e6ce; text-align: right; }
+li:first-child .rank { color: inherit; }
+.runner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.points { color: #e9cdff; font-variant-numeric: tabular-nums; }
+li:first-child .points { color: inherit; }
