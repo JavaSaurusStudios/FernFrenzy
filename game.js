@@ -96,11 +96,17 @@ function updatePowerStatus() {
   powerStatus.hidden = !text;
 }
 
-function fernTrail(x, height, power) {
+function fernTrail(x, power) {
   for (let i = 0; i < 4; i++) {
-    const arc = height ? Math.sin(i * Math.PI / 3) * 17 : 0;
     const kind = i === 2 && power ? power : "fern";
-    pickups.push({ x: x + i * 39, y: ground - 30 - height - arc, kind });
+    pickups.push({ x: x + i * 39, y: ground - 30, kind });
+  }
+}
+
+function airborneFernTrail(x, high) {
+  const heights = high ? [150, 170, 158] : [79, 108, 119, 98];
+  for (let i = 0; i < heights.length; i++) {
+    pickups.push({ x: x - 18 + i * 38, y: ground - heights[i], kind: "fern" });
   }
 }
 
@@ -176,7 +182,7 @@ function begin() {
   scoredDistance = 0;
   shield = false;
   doubleTime = 0;
-  fernTrail(Math.max(playerX + 155, width - 245), 0);
+  fernTrail(Math.max(playerX + 155, width - 245));
   fernCount.textContent = ferns;
   updatePowerStatus();
   jumps = 0;
@@ -243,11 +249,6 @@ function spawnWave(speed) {
   const lead = (edge - playerX) / speed;
   const x = edge + hazard.pace * lead;
   obstacles.push({ x, kind, ...hazard });
-  if (kind === "bigBoulder") {
-    for (let i = 0; i < 3; i++) {
-      pickups.push({ x: edge - 8 + i * 38, y: ground - 150 - i % 2 * 9, kind: "fern" });
-    }
-  }
 
   // Two low obstacles fit inside one well-timed jump at higher speeds.
   const pairGap = elapsed >= 38 && (kind === "log" || kind === "boulder") && Math.random() < .43 ? .20 : 0;
@@ -260,8 +261,12 @@ function spawnWave(speed) {
     nextPower = elapsed + 14;
   }
   trails++;
-  if (power || elapsed < 25 || trails % 2 === 0) {
-    fernTrail(edge + speed * (0.58 + pairGap), power || trails % 3 !== 0 ? 0 : 59, power);
+  if (kind === "bigBoulder") airborneFernTrail(edge, true);
+  if (power) fernTrail(edge + speed * (.88 + pairGap), power);
+  else if (kind !== "bigBoulder") {
+    const overhead = kind === "vine" || kind === "highArrow";
+    if (!overhead && !pairGap && trails % 3 !== 1) airborneFernTrail(edge, false);
+    else fernTrail(edge + speed * (.58 + pairGap));
   }
 
   const interval = Math.max(.88, 1.65 - elapsed * .013);

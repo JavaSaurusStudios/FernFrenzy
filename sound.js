@@ -19,6 +19,9 @@ const runnerSound = (() => {
   let musicStarted = false;
   const Audio = window.AudioContext || window.webkitAudioContext;
   const effectsVolume = .82;
+  const fernNotes = [0, 2, 4, 7, 9, 12, 14, 16];
+  let lastFernTime = -Infinity;
+  let fernNote = 0;
   const effects = {
     jump: { tones: [[225, 510, 0, .14, .12]] },
     somersault: { tones: [[340, 890, 0, .17, .12], [520, 1080, .07, .15, .06]] },
@@ -91,12 +94,18 @@ const runnerSound = (() => {
     if (effectsMuted || !output || !dust || audio.state === "closed") return;
     const effect = effects[name];
     const now = audio.currentTime;
+    let pitch = 1;
+    if (name === "fern") {
+      fernNote = now - lastFernTime >= 1 ? 0 : Math.min(fernNote + 1, fernNotes.length - 1);
+      lastFernTime = now;
+      pitch = 2 ** (fernNotes[fernNote] / 12);
+    }
     for (const [start, end, delay, duration, volume] of effect.tones) {
       const tone = audio.createOscillator();
       const when = now + delay;
       tone.type = "triangle";
-      tone.frequency.setValueAtTime(start, when);
-      tone.frequency.exponentialRampToValueAtTime(end, when + duration);
+      tone.frequency.setValueAtTime(start * pitch, when);
+      tone.frequency.exponentialRampToValueAtTime(end * pitch, when + duration);
       envelope(tone, when, duration, volume);
       tone.start(when);
       tone.stop(when + duration + .01);
