@@ -711,7 +711,8 @@ function draw() {
     ctx.save();
     ctx.translate(playerX, ground - height - 34);
     const rollFrame = Math.floor(airborneTime / somersaultFrameTime);
-    if (jumps === 2 && rollFrame < somersaultFrames) {
+    const somersaulting = jumps === 2 && rollFrame < somersaultFrames;
+    if (somersaulting) {
       frame = 5 + rollFrame;
     } else if (jumps) {
       frame = 3;
@@ -726,9 +727,9 @@ function draw() {
       ctx.translate(0, 4 * compression);
       ctx.scale(1 + .08 * compression, 1 - .13 * compression);
     }
-    if (state === "running" && !jumps && landingTime <= 0.08 && gallop.complete && gallop.naturalWidth) {
-      const stride = Math.floor(elapsed * 10) % 4;
-      ctx.drawImage(gallop, stride * 256, 0, 256, 192, -62, -55, 124, 93);
+    if (!somersaulting && state === "running" && gallop.complete && gallop.naturalWidth) {
+      const pose = jumps ? 0 : landingTime > 0.08 ? 2 : Math.floor(elapsed * 10) % 4;
+      ctx.drawImage(gallop, pose * 256, 0, 256, 192, -62, -55, 124, 93);
     } else {
       ctx.drawImage(sprites, frame % 5 * 256, Math.floor(frame / 5) * 192, 256, 192, -62, -55, 124, 93);
     }
