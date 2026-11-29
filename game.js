@@ -26,13 +26,18 @@ const somersaultFrameTime = 0.05;
 const somersaultFrames = 10;
 const hazards = {
   log: { width: 68, height: 35, pace: 0, result: "Tripped over a fallen log." },
-  beetle: { width: 55, height: 43, pace: 35, result: "A beetle blocked your path." },
-  raptor: { width: 77, height: 101, pace: 48, result: "A velociraptor caught up." },
-  boulder: { width: 55, height: 55, pace: 65, result: "A rolling boulder caught up." },
-  vine: { width: 48, height: ground, clearance: 77, pace: 0, result: "Jumped into a hanging vine." },
+  beetle: { width: 55, height: 43, pace: 35, cue: "beetle", result: "A beetle blocked your path." },
+  raptor: { width: 77, height: 101, pace: 48, cue: "raptor", result: "A velociraptor caught up." },
+  boulder: { width: 55, height: 55, pace: 65, cue: "boulder", result: "A rolling boulder caught up." },
+  vine: { width: 48, height: ground, clearance: 77, pace: 0, cue: "brush", result: "Jumped into a hanging vine." },
+  thorns: { width: 53, height: 62, pace: 0, cue: "brush", result: "Ran into a thorn patch." },
+  arrow: { width: 65, height: 47, clearance: 27, pace: 240, cue: "arrow", result: "Caught by a jungle trap arrow." },
+  fire: { width: 58, height: 56, pace: 0, cue: "fire", result: "Ran into a fire." },
 };
 const earlyHazards = ["log", "beetle", "boulder"];
 const jungleHazards = [...earlyHazards, "raptor", "vine"];
+const trapHazards = [...jungleHazards, "thorns", "fire", "arrow", "arrow"];
+const arrowWarningDistance = 430;
 const multiplierDuration = 8;
 const pickupColors = { fern: "#a6e27d", shield: "#91efdc", double: "#ffe291" };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -69,6 +74,8 @@ const deathDuration = 0.62;
 let death = null;
 let pickups = [];
 let trails = 0;
+let nextPower = 8;
+let nextPowerKind = "shield";
 let ferns = 0;
 let bonusPoints = 0;
 let scoredDistance = 0;
@@ -157,6 +164,8 @@ function begin() {
   death = null;
   pickups = [];
   trails = 0;
+  nextPower = 8;
+  nextPowerKind = "shield";
   ferns = 0;
   bonusPoints = 0;
   scoredDistance = 0;
@@ -217,10 +226,40 @@ function crash(kind, feet) {
   burst("dust", playerX + 17, Math.min(ground - 7, feet - 5), 22, 320, 94);
 }
 
+function spawnWave(speed) {
+  const pool = elapsed >= 14 ? trapHazards : elapsed >= 6 ? jungleHazards : earlyHazards;
+  const kind = pool[Math.floor(Math.random() * pool.length)];
+  const hazard = hazards[kind];
+  const edge = Math.max(width + 30, playerX + speed * .65);
+  const lead = (edge - playerX) / speed;
+  const x = edge + hazard.pace * lead;
+  obstacles.push({ x, kind, ...hazard });
+
+  // Two low obstacles fit inside one well-timed jump at higher speeds.
+  const pairGap = elapsed >= 38 && (kind === "log" || kind === "boulder") && Math.random() < .43 ? .20 : 0;
+  if (pairGap) obstacles.push({ x: x + (speed + hazard.pace) * pairGap, kind, ...hazard });
+
+  let power = null;
+  if (elapsed >= nextPower) {
+    power = nextPowerKind;
+    nextPowerKind = power === "shield" ? "double" : "shield";
+    nextPower = elapsed + 14;
+  }
+  trails++;
+  if (power || elapsed < 25 || trails % 2 === 0) {
+    fernTrail(edge + speed * (0.58 + pairGap), power || trails % 3 !== 0 ? 0 : 59, power);
+  }
+
+  const interval = Math.max(.88, 1.65 - elapsed * .013);
+  // Allow time to finish the high arc before a following low-clearance hazard.
+  const recovery = kind === "raptor" ? 1.56 : kind === "vine" ? 1.16 : interval;
+  nextObstacle = elapsed + Math.max(interval, recovery) + pairGap + Math.random() * .32;
+}
+
 function update(dt) {
   elapsed += dt;
   landingTime = Math.max(0, landingTime - dt);
-  const speed = Math.min(570, 300 + elapsed * 5);
+  const speed = Math.min(790, 300 + elapsed * 8);
   const step = speed * dt;
   distance += step;
   scoredDistance += step + speed * Math.min(dt, doubleTime);
@@ -245,22 +284,18 @@ function update(dt) {
     nextTrail = elapsed + 0.085;
   }
 
-  if (elapsed >= nextObstacle) {
-    const pool = elapsed > 6 ? jungleHazards : earlyHazards;
-    const kind = pool[Math.floor(Math.random() * pool.length)];
-    const hazard = hazards[kind];
-    const lead = (width + 30 - playerX) / speed;
-    obstacles.push({ x: width + 30 + hazard.pace * lead, kind, ...hazard });
-    trails++;
-    const power = trails % 4 === 0 ? (trails % 8 === 4 ? "shield" : "double") : null;
-    fernTrail(width + 30 + speed * 0.62, trails % 3 === 0 ? 59 : 0, power);
-    nextObstacle = elapsed + 1.56 + Math.random() * 0.52;
-  }
+  if (elapsed >= nextObstacle) spawnWave(speed);
   const feet = ground - elevation;
   collectPickups(step, feet);
   let crashKind = null;
   for (const obstacle of obstacles) {
     obstacle.x -= (speed + obstacle.pace) * dt;
+    const cueX = obstacle.kind === "arrow" ? width + arrowWarningDistance :
+      Math.min(width, playerX + (speed + obstacle.pace) * .7);
+    if (obstacle.cue && !obstacle.announced && obstacle.x <= cueX) {
+      obstacle.announced = true;
+      runnerSound.play(obstacle.cue);
+    }
     if (obstacle.x + obstacle.width - 4 > playerX - 21 &&
         obstacle.x + 4 < playerX + 25 &&
         feet > ground - obstacle.height + 5 &&
@@ -398,6 +433,52 @@ function jungleFloor() {
 }
 
 function drawHazard({ x, kind, width: w }) {
+  if (kind === "fire") {
+    oval(x + w * .5, ground, 40, 7, "#d6925636");
+    ctx.save();
+    ctx.translate(x, ground);
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#443044";
+    shape("M 2 -9 Q 9 -16 15 -14 Q 28 -20 36 -12 Q 48 -16 56 -6 Q 58 0 41 1 H 14 Q 3 1 2 -9 Z", "#77545c");
+    shape("M 9 -8 L 22 -15 L 48 -8 L 38 -3 Z", "#9f6d55", false);
+    const sway = reducedMotion.matches ? 0 : Math.sin(elapsed * 11 + x * .018);
+    ctx.translate(29, -6);
+    ctx.transform(1, 0, sway * .07, 1, 0, 0);
+    shape("M -23 -15 C -25 -24 -18 -27 -17 -35 Q -9 -30 -10 -24 C 1 -29 -5 -41 4 -55 C 5 -43 16 -37 13 -27 Q 18 -28 22 -34 C 29 -21 27 -9 17 -4 C 6 1 -14 0 -21 -7 Z", "#cd655e");
+    shape("M -18 -13 Q -21 -20 -16 -27 Q -9 -19 -5 -26 Q 3 -29 5 -41 C 10 -33 8 -27 15 -22 L 21 -25 Q 25 -14 16 -7 Q 2 2 -14 -6 Z", "#f2a15e", false);
+    shape("M -10 -11 Q -11 -16 -6 -21 Q -1 -14 3 -23 L 7 -29 Q 15 -20 14 -13 Q 12 -6 1 -6 Q -7 -6 -10 -11 Z", "#ffe6a2", false);
+    oval(-13 + sway * 4, -42 - sway * 3, 2, 2.5, "#eeb97c");
+    oval(16 - sway * 3, -49 + sway * 4, 1.6, 2, "#ffd58c");
+    ctx.restore();
+    return;
+  }
+  if (kind === "arrow") {
+    ctx.save();
+    ctx.translate(x, ground - 37);
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#37243a";
+    shape("M 10 -2 H 61 V 2 H 10 Z", "#b98758");
+    shape("M 48 -2 L 54 -7 L 64 -7 L 61 0 L 65 7 H 55 L 48 2 Z", "#c38bc7");
+    shape("M 0 0 L 15 -8 L 12 -1 L 15 8 Z", "#fff0b7");
+    ctx.restore();
+    return;
+  }
+  if (kind === "thorns") {
+    oval(x + w * .5, ground + 2, w * .57, 5, "#231d2c69");
+    ctx.save();
+    ctx.translate(x, ground);
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#322539";
+    shape("M 2 -3 Q 0 -22 7 -35 L 4 -49 L 19 -38 Q 21 -46 28 -47 L 32 -62 L 40 -43 Q 48 -42 49 -31 L 54 -36 L 52 -15 Q 50 1 31 -1 Z", "#537554");
+    shape("M 9 -29 Q 20 -36 20 -22 Q 31 -41 43 -32 Q 40 -23 32 -16 Q 18 -12 9 -29 Z", "#88a867", false);
+    shape("M 9 -11 L 20 -28 L 24 -15 L 36 -31 L 40 -17 L 50 -20 L 46 -6 Q 32 3 9 -11 Z", "#688458", false);
+    ctx.restore();
+    return;
+  }
+
   if (kind === "vine") {
     ctx.save();
     ctx.translate(x, ground - hazards.vine.clearance);
@@ -553,6 +634,13 @@ function draw() {
   jungleFloor();
   for (const item of pickups) drawPickup(item);
   for (const obstacle of obstacles) drawHazard(obstacle);
+  if (obstacles.some((item) => item.kind === "arrow" && item.x > width - 8 && item.x < width + arrowWarningDistance)) {
+    const x = width - 22;
+    const y = ground - 37;
+    oval(x, y, 14, 14, "#3a263f");
+    polygon([[x - 7, y], [x + 3, y - 6], [x + 3, y - 2], [x + 8, y - 2],
+      [x + 8, y + 2], [x + 3, y + 2], [x + 3, y + 6]], "#ffe49d");
+  }
 
   const height = elevation;
   if (!death) oval(playerX, ground + 4, 33 - height / 12, 6, `rgba(13, 8, 20, ${0.45 - height / 500})`);
