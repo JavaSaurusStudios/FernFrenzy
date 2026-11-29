@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JavaSaurus Run · Leaderboard Overlay</title>
+  <title>Fern Frenzy - Leaderboard</title>
   <link rel="stylesheet" href="leaderboard-overlay.css">
   <script src="leaderboard-config.js" defer></script>
   <script src="leaderboard-client.js" defer></script>
@@ -14,12 +14,16 @@
     <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
   </div>
   <main>
-    <header>
+    <header class="leaderboard-hero">
       <div class="mascot" aria-hidden="true"></div>
-      <div><p>Fern Frenzy</p><h1>Top 10 Runners</h1></div>
+      <div class="hero-copy"><p>Top 10 Runners</p><h1>Fern Frenzy</h1></div>
+      <a class="play-link" href="https://javasaurus.dev/FernFrenzy/">Play Fern Frenzy</a>
     </header>
-    <p id="board-status" role="status">Loading leaderboard…</p>
-    <ol id="board-ranks" aria-label="Leaderboard"></ol>
+    <section class="standings" aria-label="Leaderboard">
+      <div class="standings-labels" aria-hidden="true"><span>Rank</span><span>Runner</span><span>Score</span></div>
+      <p id="board-status" role="status">Loading leaderboard&#8230;</p>
+      <ol id="board-ranks" aria-label="Top 10 runners"></ol>
+    </section>
   </main>
 </body>
 </html>
