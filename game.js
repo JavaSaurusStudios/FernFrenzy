@@ -23,6 +23,7 @@ const gravity = 1100;
 const jumpSpeed = 425;
 const doubleJumpSpeed = 515;
 const sprites = new Image();
+const gallop = new Image();
 const fernArt = new Image();
 const somersaultFrameTime = 0.05;
 const somersaultFrames = 10;
@@ -725,7 +726,12 @@ function draw() {
       ctx.translate(0, 4 * compression);
       ctx.scale(1 + .08 * compression, 1 - .13 * compression);
     }
-    ctx.drawImage(sprites, frame % 5 * 256, Math.floor(frame / 5) * 192, 256, 192, -62, -55, 124, 93);
+    if (state === "running" && !jumps && landingTime <= 0.08 && gallop.complete && gallop.naturalWidth) {
+      const stride = Math.floor(elapsed * 10) % 4;
+      ctx.drawImage(gallop, stride * 256, 0, 256, 192, -62, -55, 124, 93);
+    } else {
+      ctx.drawImage(sprites, frame % 5 * 256, Math.floor(frame / 5) * 192, 256, 192, -62, -55, 124, 93);
+    }
     ctx.restore();
   }
   for (const particle of particles) {
@@ -768,6 +774,8 @@ const observer = new ResizeObserver(resize);
 observer.observe(canvas);
 sprites.addEventListener("load", draw);
 sprites.src = "assets/javasaurus.webp";
+gallop.addEventListener("load", draw);
+gallop.src = "assets/gallop.webp";
 fernArt.addEventListener("load", draw);
 fernArt.src = "assets/jungle-fern.webp";
 
